@@ -17,3 +17,88 @@ body {
   background-color: var(--color-concrete);
   color: var(--color-ink);
 }
+
+.mobile-menu-toggle,
+.mobile-menu-close,
+.mobile-menu-backdrop {
+  display: none;
+}
+
+.freteflow-content {
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  .freteflow-layout {
+    height: 100dvh;
+    flex-direction: column;
+  }
+
+  .mobile-menu-toggle {
+    display: flex;
+    align-items: center;
+    align-self: flex-start;
+    padding: 10px 14px;
+    color: var(--color-concrete);
+    background: var(--color-asphalt);
+  }
+
+  .mobile-menu-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgb(0 0 0 / 45%);
+    z-index: 40;
+  }
+
+  .freteflow-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 50;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 180ms ease, visibility 180ms;
+    overflow-y: auto;
+  }
+
+  .freteflow-sidebar.is-open {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  .freteflow-sidebar > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .mobile-menu-close { display: flex; }
+
+  .freteflow-content { width: 100%; }
+  .freteflow-content > .p-8 { padding: 1rem; }
+  .freteflow-content > div > .flex.justify-between { flex-wrap: wrap; }
+  .freteflow-content [class~="grid-cols-4"],
+  .freteflow-content [class~="grid-cols-3"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .freteflow-content form[class~="grid-cols-5"],
+  .freteflow-content form[class~="grid-cols-6"],
+  .freteflow-content form[class~="grid-cols-2"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .freteflow-content form [class~="col-span-2"],
+  .freteflow-content form [class~="col-span-5"],
+  .freteflow-content form [class~="col-span-6"] { grid-column: 1 / -1; }
+  .freteflow-content form input,
+  .freteflow-content form select { min-width: 0; max-width: 100%; }
+  .table-scroll { overflow-x: auto; max-width: 100%; }
+  .table-scroll table { min-width: 600px; }
+  .trend-scroll { overflow-x: auto; }
+  .trend-scroll > .grid { min-width: 540px; }
+  .freteflow-content > div > .flex.items-center.justify-between > .flex { flex-wrap: wrap; }
+  .freteflow-content .bg-white > ul li { gap: 0.5rem; }
+  .freteflow-content > div > .flex.items-center.justify-between {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+}

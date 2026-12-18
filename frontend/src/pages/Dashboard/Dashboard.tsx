@@ -308,6 +308,7 @@ export default function Dashboard() {
           <h2 className="font-display font-semibold text-ink mb-4">
             Faturamento x Despesas (6 meses)
           </h2>
+          <div className="trend-scroll">
           <div className="grid grid-cols-6 gap-2 h-48 items-end">
             {monthlyTrend.map((m) => (
               <div
@@ -348,6 +349,7 @@ export default function Dashboard() {
             ))}
           </div>
 
+          </div>
           <div className="flex gap-4 mt-4 text-xs text-ink/60">
             <span className="flex items-center gap-1">
               <span className="w-2.5 h-2.5 rounded-sm bg-highway-green inline-block" />{" "}

@@ -239,6 +239,7 @@ export default function Vehicles() {
 
       {data && (
         <>
+          <div className="table-scroll">
           <table className="w-full bg-white rounded overflow-hidden">
             <thead className="bg-ink/5 text-left text-sm text-ink/70">
               <tr>
@@ -298,6 +299,7 @@ export default function Vehicles() {
               ))}
             </tbody>
           </table>
+          </div>
 
           {/* Paginação */}
           {data.totalPages !== undefined && (

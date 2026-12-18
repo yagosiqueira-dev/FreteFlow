@@ -429,6 +429,7 @@ export default function Freights() {
 
       {data && (
         <>
+          <div className="table-scroll">
           <table className="w-full bg-white rounded overflow-hidden">
             <thead className="bg-ink/5 text-left text-sm text-ink/70">
               <tr>
@@ -567,6 +568,7 @@ export default function Freights() {
               ))}
             </tbody>
           </table>
+          </div>
 
           <div className="flex items-center justify-between mt-4 text-sm text-ink/70">
             <span>
