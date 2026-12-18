@@ -13,6 +13,26 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ReportControllerIntegrationTest extends AbstractIntegrationTest {
 
     @Test
+    void dateBoundsAreAvailableToAuthenticatedUsers() throws Exception {
+        String token = createOperatorAndGetToken("bounds-report@freteflow.com");
+        Vehicle vehicle = createVehicle("BND1A23", true);
+        mockMvc.perform(post("/api/expenses")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType("application/json")
+                        .content("""
+                                {"vehicleId":"%s","description":"Diesel","amount":10,"expenseDate":"2022-01-26"}
+                                """.formatted(vehicle.getId())))
+                .andExpect(status().isCreated());
+        mockMvc.perform(get("/api/reports/date-bounds")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.earliestDate").value("2022-01-26"))
+                .andExpect(jsonPath("$.latestDate").value("2022-01-26"));
+        mockMvc.perform(get("/api/reports/date-bounds"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void shouldGenerateBiWeeklyReportSuccessfully() throws Exception {
         String adminToken = createAdminAndGetToken("admin-report-1@freteflow.com");
         String operatorToken = createOperatorAndGetToken("operator-report-1@freteflow.com");

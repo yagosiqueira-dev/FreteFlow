@@ -1,6 +1,11 @@
 import api from "./axios";
 import type { BiWeeklyReport, VehicleProfitReport } from "../types/report";
 
+export async function getReportDateBounds(): Promise<{ earliestDate: string | null; latestDate: string | null }> {
+  const response = await api.get<{ earliestDate: string | null; latestDate: string | null }>("/api/reports/date-bounds");
+  return response.data;
+}
+
 export async function getBiWeeklyReport(
   driverId: string,
   startDate: string,

@@ -5,6 +5,7 @@ import br.com.freteflow.dto.report.ExpenseSummaryDTO;
 import br.com.freteflow.dto.report.FreightReportItemDTO;
 import br.com.freteflow.dto.report.FreightSummaryDTO;
 import br.com.freteflow.dto.report.VehicleProfitReportDTO;
+import br.com.freteflow.dto.report.ReportDateBoundsDTO;
 import br.com.freteflow.entity.Driver;
 import br.com.freteflow.entity.Freight;
 import br.com.freteflow.entity.FreightStatus;
@@ -25,6 +26,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import java.util.stream.Collectors;
 
 @Service
@@ -37,15 +39,28 @@ public class ReportService {
     private final ExpenseRepository expenseRepository;
 
     @Transactional(readOnly = true)
+    public ReportDateBoundsDTO getDateBounds() {
+        var firstFreight = freightRepository.earliestFreightDate();
+        var lastFreight = freightRepository.latestFreightDate();
+        var first = Stream.of(firstFreight == null ? null : firstFreight.toLocalDate(),
+                        expenseRepository.earliestExpenseDate())
+                .filter(java.util.Objects::nonNull).min(LocalDate::compareTo).orElse(null);
+        var last = Stream.of(lastFreight == null ? null : lastFreight.toLocalDate(),
+                        expenseRepository.latestExpenseDate())
+                .filter(java.util.Objects::nonNull).max(LocalDate::compareTo).orElse(null);
+        return new ReportDateBoundsDTO(first, last);
+    }
+
+    @Transactional(readOnly = true)
     public BiWeeklyReportDTO generateBiWeeklyReport(UUID driverId, LocalDate startDate, LocalDate endDate) {
         Driver driver = driverRepository.findById(driverId)
                 .orElseThrow(() -> new DriverNotFoundException(driverId));
 
         LocalDateTime startDateTime = startDate.atStartOfDay();
-        LocalDateTime endDateTime = endDate.atTime(23, 59, 59);
+        LocalDateTime endDateTime = endDate.plusDays(1).atStartOfDay();
 
         List<Freight> freights = freightRepository
-                .findByDriverIdAndFreightDateBetweenOrderByFreightDateAsc(driverId, startDateTime, endDateTime)
+                .findByDriverIdAndFreightDateGreaterThanEqualAndFreightDateLessThanOrderByFreightDateAsc(driverId, startDateTime, endDateTime)
                 .stream()
                 .filter(f -> f.getStatus() == FreightStatus.DELIVERED)
                 .toList();
@@ -80,10 +95,10 @@ public class ReportService {
                 .orElseThrow(() -> new VehicleNotFoundException(vehicleId));
 
         LocalDateTime startDateTime = startDate.atStartOfDay();
-        LocalDateTime endDateTime = endDate.atTime(23, 59, 59);
+        LocalDateTime endDateTime = endDate.plusDays(1).atStartOfDay();
 
         List<Freight> freights = freightRepository
-                .findByVehicleIdAndFreightDateBetweenOrderByFreightDateAsc(vehicleId, startDateTime, endDateTime)
+                .findByVehicleIdAndFreightDateGreaterThanEqualAndFreightDateLessThanOrderByFreightDateAsc(vehicleId, startDateTime, endDateTime)
                 .stream()
                 .filter(f -> f.getStatus() == FreightStatus.DELIVERED)
                 .toList();

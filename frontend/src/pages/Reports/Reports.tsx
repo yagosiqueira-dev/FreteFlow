@@ -1,13 +1,82 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Download, Truck, User } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Truck, User } from "lucide-react";
 import { listDrivers } from "../../api/drivers";
 import { listVehicles } from "../../api/vehicles";
-import { getBiWeeklyReport, getVehicleProfitReport, exportVehicleProfitReport } from "../../api/reports";
-import { getRecentPeriods } from "../../utils/periods";
+import { getBiWeeklyReport, getVehicleProfitReport, exportVehicleProfitReport, getReportDateBounds } from "../../api/reports";
+import { monthFromIso, periodsForMonth, shiftMonth } from "../../utils/periods";
 import { formatCurrency, formatDate } from "../../utils/currency";
 
 type Tab = "driver" | "vehicle";
+type SelectedPeriod = { start: string; end: string };
+
+function PeriodPicker({ period, onChange }: {
+  period: SelectedPeriod | null;
+  onChange: (period: SelectedPeriod | null) => void;
+}) {
+  const [selectedMonth, setSelectedMonth] = useState<Date | null>(null);
+  const { data: bounds, isLoading, isError } = useQuery({
+    queryKey: ["report-date-bounds"],
+    queryFn: getReportDateBounds,
+  });
+
+  if (isLoading) return <p className="text-ink/60 text-sm">Carregando períodos...</p>;
+  if (isError) return <p className="text-alert-red text-sm">Erro ao carregar períodos.</p>;
+  if (!bounds?.earliestDate || !bounds.latestDate) {
+    return <p className="text-ink/60 text-sm">Nenhum período disponível.</p>;
+  }
+
+  const first = reportingMonthFromIso(bounds.earliestDate);
+  const last = reportingMonthFromIso(bounds.latestDate);
+  const month = selectedMonth ?? last;
+  const canGoBack = month.getTime() > first.getTime();
+  const canGoForward = month.getTime() < last.getTime();
+
+  function moveMonth(offset: number) {
+    setSelectedMonth(shiftMonth(month, offset));
+    onChange(null);
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <button type="button" aria-label="Mês anterior" disabled={!canGoBack}
+          onClick={() => moveMonth(-1)} className="p-2 border border-ink/20 rounded disabled:opacity-40">
+          <ChevronLeft size={16} />
+        </button>
+        <span className="text-sm text-ink/70 capitalize text-center">
+          {month.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
+        </span>
+        <button type="button" aria-label="Próximo mês" disabled={!canGoForward}
+          onClick={() => moveMonth(1)} className="p-2 border border-ink/20 rounded disabled:opacity-40">
+          <ChevronRight size={16} />
+        </button>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        {periodsForMonth(month).map((p) => {
+          const available = p.endDate >= bounds.earliestDate! && p.startDate <= bounds.latestDate!;
+          return (
+            <button key={p.startDate} type="button" disabled={!available}
+              onClick={() => onChange({ start: p.startDate, end: p.endDate })}
+              className={`px-3 py-2 rounded text-sm border disabled:opacity-40 ${
+                period?.start === p.startDate
+                  ? "bg-route-orange text-white border-route-orange"
+                  : "bg-white text-ink/70 border-ink/20"
+              }`}>
+              {p.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function reportingMonthFromIso(value: string): Date {
+  const day = Number(value.slice(8, 10));
+  const month = monthFromIso(value);
+  return day >= 26 ? shiftMonth(month, 1) : month;
+}
 
 export default function Reports() {
   const [tab, setTab] = useState<Tab>("driver");
@@ -47,7 +116,6 @@ export default function Reports() {
 function DriverReportTab() {
   const [driverId, setDriverId] = useState("");
   const [period, setPeriod] = useState<{ start: string; end: string } | null>(null);
-  const periods = getRecentPeriods();
 
   const { data: driversData } = useQuery({
     queryKey: ["drivers"],
@@ -74,21 +142,7 @@ function DriverReportTab() {
         ))}
       </select>
 
-      <div className="grid grid-cols-2 gap-2">
-        {periods.map((p) => (
-          <button
-            key={p.startDate}
-            onClick={() => setPeriod({ start: p.startDate, end: p.endDate })}
-            className={`px-3 py-2 rounded text-sm border ${
-              period?.start === p.startDate
-                ? "bg-route-orange text-white border-route-orange"
-                : "bg-white text-ink/70 border-ink/20"
-            }`}
-          >
-            {p.label}
-          </button>
-        ))}
-      </div>
+      <PeriodPicker period={period} onChange={setPeriod} />
 
       {isLoading && <p className="text-ink/60 text-sm">Carregando...</p>}
       {isError && <p className="text-alert-red text-sm">Erro ao gerar relatório.</p>}
@@ -124,7 +178,6 @@ function VehicleReportTab() {
   const [vehicleId, setVehicleId] = useState("");
   const [period, setPeriod] = useState<{ start: string; end: string } | null>(null);
   const [exporting, setExporting] = useState(false);
-  const periods = getRecentPeriods();
 
   const { data: vehiclesData } = useQuery({
     queryKey: ["vehicles"],
@@ -161,21 +214,7 @@ function VehicleReportTab() {
         ))}
       </select>
 
-      <div className="grid grid-cols-2 gap-2">
-        {periods.map((p) => (
-          <button
-            key={p.startDate}
-            onClick={() => setPeriod({ start: p.startDate, end: p.endDate })}
-            className={`px-3 py-2 rounded text-sm border ${
-              period?.start === p.startDate
-                ? "bg-route-orange text-white border-route-orange"
-                : "bg-white text-ink/70 border-ink/20"
-            }`}
-          >
-            {p.label}
-          </button>
-        ))}
-      </div>
+      <PeriodPicker period={period} onChange={setPeriod} />
 
       {isLoading && <p className="text-ink/60 text-sm">Carregando...</p>}
       {isError && <p className="text-alert-red text-sm">Erro ao gerar relatório.</p>}

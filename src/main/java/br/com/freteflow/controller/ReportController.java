@@ -2,6 +2,7 @@ package br.com.freteflow.controller;
 
 import br.com.freteflow.dto.report.BiWeeklyReportDTO;
 import br.com.freteflow.dto.report.VehicleProfitReportDTO;
+import br.com.freteflow.dto.report.ReportDateBoundsDTO;
 import br.com.freteflow.service.ExcelReportService;
 import br.com.freteflow.service.ReportService;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,12 @@ public class ReportController {
 
     private final ReportService reportService;
     private final ExcelReportService excelReportService;
+
+    @GetMapping("/date-bounds")
+    @PreAuthorize("hasAnyRole('ADMIN', 'OPERATOR')")
+    public ResponseEntity<ReportDateBoundsDTO> getDateBounds() {
+        return ResponseEntity.ok(reportService.getDateBounds());
+    }
 
     @GetMapping("/driver/{driverId}/bi-weekly")
     @PreAuthorize("hasAnyRole('ADMIN', 'OPERATOR')")
